@@ -73,7 +73,7 @@ function removeOldOptions(manifestData) {
  */
 function removeIntentFiltersFromActivity(activity) {
 
-  if (activity['$']['android:name'] && activity['$']['android:name'] !== 'MainActivity') return;
+  if (!isLaunchActivity(activity)) return;
 
   var oldIntentFilters = activity['intent-filter'];
   var newIntentFilters = [];
@@ -103,7 +103,7 @@ function isIntentFilterForUniversalLinks(intentFilter) {
   var data = intentFilter['data'];
 
   return isActionForUniversalLinks(actions) &&
-    isCategoriesForUniversalLinks(categories) &&
+    isCategoriesForUniversalLinks(categories, actions[0]['$']['android:name']) &&
     isDataTagForUniversalLinks(data);
 }
 
@@ -128,9 +128,15 @@ function isActionForUniversalLinks(actions) {
  * Check if categories in the intent-filter corresponds to categories for Universal Links.
  *
  * @param {Array} categories - list of categories in the intent-filter
+ * @param {String} action - action name of the intent-filter
  * @return {Boolean} true - if action for Universal Links; otherwise - false
  */
-function isCategoriesForUniversalLinks(categories) {
+function isCategoriesForUniversalLinks(categories, action) {
+  // NFC filters have DEFAULT only; also recognize the older two-category form.
+  if (action === 'android.nfc.action.NDEF_DISCOVERED' && categories && categories.length === 1) {
+    return categories[0]['$']['android:name'] === 'android.intent.category.DEFAULT';
+  }
+
   // there can be only 2 categories
   if (categories == null || categories.length != 2) {
     return false;
@@ -301,10 +307,6 @@ function createIntentFilters(host, scheme, pathName) {
   };
   injectPathComponentIntoIntentFilter(intentFilter, pathName);
   var nfcIntentFilter = {
-    '$': {
-      'android:exported': 'true',
-      'android:autoVerify': 'true'
-    },
     'action': [{
       '$': {
         'android:name': 'android.nfc.action.NDEF_DISCOVERED'
