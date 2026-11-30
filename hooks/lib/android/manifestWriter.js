@@ -114,14 +114,16 @@ function isIntentFilterForUniversalLinks(intentFilter) {
  * @return {Boolean} true - if action for Universal Links; otherwise - false
  */
 function isActionForUniversalLinks(actions) {
-  // there can be only 1 action
-  if (actions == null || actions.length != 1) {
+  if (!actions || actions.length === 0) {
     return false;
   }
 
-  var action = actions[0]['$']['android:name'];
-
-  return ['android.intent.action.VIEW', 'android.nfc.action.NDEF_DISCOVERED'].includes(action);
+  return actions.every(function(action) {
+    return [
+      'android.intent.action.VIEW',
+      'android.nfc.action.NDEF_DISCOVERED'
+    ].includes(action['$']['android:name']);
+  });
 }
 
 /**
@@ -281,12 +283,15 @@ function isLaunchActivity(activity) {
 function createIntentFilters(host, scheme, pathName) {
   var intentFilter = {
     '$': {
-      'android:exported': 'true',
       'android:autoVerify': 'true'
     },
     'action': [{
       '$': {
         'android:name': 'android.intent.action.VIEW'
+      }
+    }, {
+      '$': {
+        'android:name': 'android.nfc.action.NDEF_DISCOVERED'
       }
     }],
     'category': [{
@@ -305,28 +310,10 @@ function createIntentFilters(host, scheme, pathName) {
       }
     }]
   };
-  injectPathComponentIntoIntentFilter(intentFilter, pathName);
-  var nfcIntentFilter = {
-    'action': [{
-      '$': {
-        'android:name': 'android.nfc.action.NDEF_DISCOVERED'
-      }
-    }],
-    'category': [{
-      '$': {
-        'android:name': 'android.intent.category.DEFAULT'
-      }
-    }],
-    'data': [{
-      '$': {
-        'android:host': host,
-        'android:scheme': scheme
-      }
-    }]
-  };
-  injectPathComponentIntoIntentFilter(nfcIntentFilter, pathName);
 
-  return [intentFilter, nfcIntentFilter];
+  injectPathComponentIntoIntentFilter(intentFilter, pathName);
+
+  return [intentFilter];
 }
 
 /**
